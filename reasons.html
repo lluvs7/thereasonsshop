@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For My Favorite Nugget 🍗✨</title>
+    <style>
+        body {
+            background: #1a1a1a;
+            color: white;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Screens */
+        .screen { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; box-sizing: border-box; }
+        #intro-screen { display: flex; }
+
+        /* Game Styles */
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 60vh;
+            background: #222;
+            border-bottom: 4px solid #ff416c;
+            cursor: crosshair;
+            overflow: hidden;
+        }
+
+        #player { position: absolute; bottom: 10px; width: 60px; height: 60px; font-size: 50px; pointer-events: none; }
+        .falling-item { position: absolute; font-size: 30px; pointer-events: none; }
+        .golden { font-size: 50px; filter: drop-shadow(0 0 10px gold); }
+
+        /* Shop Styles */
+        #shop-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 10px;
+            max-height: 350px;
+            overflow-y: auto;
+            width: 100%;
+            max-width: 600px;
+            background: #2a2a2a;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        button {
+            background: #ff416c; border: none; color: white; padding: 15px 25px;
+            border-radius: 25px; cursor: pointer; font-family: inherit; font-weight: bold;
+        }
+
+        .compliment-btn { background: #444; border: 1px solid #555; padding: 8px; font-size: 0.7rem; border-radius: 5px; }
+        .unlocked { background: gold !important; color: black !important; border: 1px solid white !important; }
+
+        #display-box { min-height: 50px; margin: 15px; color: gold; font-weight: bold; font-size: 1.1rem; border: 1px dashed #555; width: 80%; padding: 10px; }
+        
+        .heart-icon { color: #ff416c; font-size: 40px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen" class="screen">
+        <div class="heart-icon">❤️</div>
+        <h1>Hey Nugget...</h1>
+        <p>I'm so sorry about yesterday. I know I was too sleepy and I didn't give you the time you deserved.</p>
+        <p>You always give me time and talk things through, and I messed up. I really care about you.</p>
+        <p>I made this game to show you I'm putting in the effort. Ready?</p>
+        <button onclick="showScreen('game-screen'); spawn();">Let's Play</button>
+    </div>
+
+    <div id="game-screen" class="screen" style="padding:0;">
+        <div style="padding: 10px;">
+            <h2>Points: <span id="score">0</span> | Time: <span id="timer">25</span>s</h2>
+        </div>
+        <div id="game-container">
+            <div id="player">🍗</div>
+        </div>
+    </div>
+
+    <div id="forgive-screen" class="screen">
+        <h1>Game Over!</h1>
+        <p>You earned <span id="final-points-check">0</span> points.</p>
+        <p>But before you see your rewards... do you forgive me? 🥺</p>
+        <div style="display:flex; gap: 20px;">
+            <button onclick="showScreen('shop-screen'); renderShop();">Yes, I Forgive You</button>
+            <button onmouseover="moveMe(this)" style="background: #555;">No</button>
+        </div>
+    </div>
+
+    <div id="shop-screen" class="screen">
+        <h1>🎁 The Shop</h1>
+        <p>Points: <span id="final-points">0</span></p>
+        <div id="display-box">Unlock your 100 reasons!</div>
+        <div id="shop-buttons"></div>
+        <button onclick="location.reload()" style="margin-top:15px; background:#444;">Play Again for More Points</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let timeLeft = 25;
+        let gameActive = false;
+        const player = document.getElementById('player');
+        const container = document.getElementById('game-container');
+
+        const compliments = [
+            "The way you treat me", "Your thoughtfulness", "Your everyhting", "How handsome you are",
+            "Every little moment we have", "Your loyalty", "Your smile", "Whenever we play games together",
+            "Your friendship for me", "The cute reels you send me", "The bond we have", "How you listen to me yap",
+            "You remember the smallest things I tell you", "You mean super duper much to me", "How you're always there for me",
+            "Your eyes", "How special you are to me", "Being the best friend I could ever ask for", "Being together",
+            "Your presence", "Laughing together", "Your honesty", "Always caring", "Your big heart",
+            "How sweet you are to me", "You're my favorite person", "Your silliness", "You make me feel appreciated",
+            "Your generosity", "Whenever I get to see you", "Your playful side", "Your style",
+            "Our small conversations", "Your teasing", "Your positivity", "How much I care about you",
+            "Your personality", "How respectful you are", "Whenever I get to talk to you", "Your affection",
+            "Our bond", "The way you healed me", "Your happiness", "Your hair", "How you are my friend :)",
+            "When you make time for me", "Your voice", "Your perfection", "How much I care about you",
+            "Your kindness", "How much you try", "The joy and happiness you bring me", "Your sweet messages",
+            "How nice you are to me", "Joking around with each other", "How much I adore you", "Your music taste",
+            "Our spark", "Your understanding", "Your forgiveness", "Your laugh", "Your words", "Whenever we text",
+            "The way you defend me", "Your manners", "You're veryyy awesome sauce", "How funny and unfunny you are",
+            "Your wisdom", "Your name", "Your sweet compliments", "How supportive you are", "My soulmate",
+            "You understand me", "Your effort", "Your energy", "You're very trustworthy", "The way you make me smile",
+            "Knowing you're always there for me", "Your goodnight/good morning texts", "Your flaws", "You're my world",
+            "Your courage", "You make me feel safe", "How lucky I am", "Your thoughtfulness", "The way you look at me",
+            "You're sigma", "When you give me advice", "Your jokes", "You being yourself", "How important you make me feel",
+            "You're my everything", "The way you show your friendship for me :(", "The little things you do for me",
+            "Your soul", "Your commitment", "How much I care about you", "You"
+        ];
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+            document.getElementById(id).style.display = 'flex';
+            if(id === 'game-screen') gameActive = true;
+        }
+
+        // Game Logic
+        container.addEventListener('mousemove', (e) => {
+            if(!gameActive) return;
+            let x = e.clientX - 30;
+            player.style.left = Math.max(0, Math.min(x, window.innerWidth - 60)) + 'px';
+        });
+
+        function spawn() {
+            if(!gameActive) return;
+            const item = document.createElement('div');
+            item.className = 'falling-item';
+            const isGolden = Math.random() < 0.1;
+            item.innerHTML = isGolden ? '👑' : '❤️';
+            if(isGolden) item.classList.add('golden');
+            item.style.left = Math.random() * (window.innerWidth - 50) + 'px';
+            item.style.top = '-50px';
+            container.appendChild(item);
+
+            let top = -50;
+            const fall = setInterval(() => {
+                top += isGolden ? 12 : 8;
+                item.style.top = top + 'px';
+                const pRect = player.getBoundingClientRect();
+                const iRect = item.getBoundingClientRect();
+                if (iRect.bottom > pRect.top && iRect.left < pRect.right && iRect.right > pRect.left) {
+                    score += isGolden ? 200 : 20;
+                    document.getElementById('score').innerText = score;
+                    item.remove(); clearInterval(fall);
+                }
+                if(top > window.innerHeight) { item.remove(); clearInterval(fall); }
+            }, 20);
+            setTimeout(spawn, 500);
+        }
+
+        const timerInterval = setInterval(() => {
+            if(!gameActive) return;
+            timeLeft--;
+            document.getElementById('timer').innerText = timeLeft;
+            if(timeLeft <= 0) {
+                gameActive = false;
+                document.getElementById('final-points-check').innerText = score;
+                showScreen('forgive-screen');
+            }
+        }, 1000);
+
+        function renderShop() {
+            document.getElementById('final-points').innerText = score;
+            const btnContainer = document.getElementById('shop-buttons');
+            btnContainer.innerHTML = '';
+            compliments.forEach((text, i) => {
+                const cost = 100; 
+                const btn = document.createElement('button');
+                btn.className = 'compliment-btn';
+                btn.innerText = `Reason #${i+1} (${cost})`;
+                btn.onclick = () => {
+                    if (score >= cost) {
+                        score -= cost;
+                        document.getElementById('final-points').innerText = score;
+                        document.getElementById('display-box').innerText = text;
+                        btn.classList.add('unlocked');
+                        btn.innerText = "UNLOCKED";
+                    } else {
+                        document.getElementById('display-box').innerText = "Not enough points! Go play again, nugget! 🍗";
+                    }
+                };
+                btnContainer.appendChild(btn);
+            });
+        }
+
+        function moveMe(btn) {
+            btn.style.position = 'absolute';
+            btn.style.top = Math.random() * 80 + '%';
+            btn.style.left = Math.random() * 80 + '%';
+        }
+    </script>
+</body>
+</html>
